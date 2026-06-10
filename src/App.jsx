@@ -92,6 +92,34 @@ export default function App() {
     loadTransaksi();
   }
 
+  // FUNGSI BARU: Hapus Barang & Riwayat Transaksinya
+  async function handleHapusBarang(id, namaBarang) {
+    const konfirmasi = window.confirm(`Apakah Anda yakin ingin menghapus "${namaBarang}"?\n\nPeringatan: Semua log riwayat transaksi untuk barang ini juga akan ikut dihapus permanen dari database.`);
+    
+    if (!konfirmasi) return;
+
+    setLoading(true);
+    try {
+      // 1. Hapus transaksi yang merujuk ke barang_id ini dulu agar tidak bentrok Foreign Key
+      const { error: txError } = await supabase.from('transaksi').delete().eq('barang_id', id);
+      if (txError) throw txError;
+
+      // 2. Hapus data barang utamanya
+      const { error: barangError } = await supabase.from('barang').delete().eq('id', id);
+      if (barangError) throw barangError;
+
+      alert(`Barang "${namaBarang}" dan riwayatnya berhasil dihapus.`);
+      
+      // 3. Refresh data di layar
+      loadBarang();
+      loadTransaksi();
+    } catch (error) {
+      alert('Gagal menghapus data: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   // Navigasi yang otomatis menutup sidebar jika di klik di HP
   const navigateTo = (targetPage) => {
     setPage(targetPage);
@@ -153,6 +181,9 @@ export default function App() {
 
       {/* MAIN CONTAINER */}
       <main className="main">
+        {/* LOADING INDICATOR OVERLAY */}
+        {loading && <div style={{position: 'fixed', top: '10px', right: '10px', background: 'var(--accent)', color: '#fff', padding: '6px 12px', borderRadius: '6px', fontSize: '12px', zIndex: 999, fontWeight: 600}}>Memproses database...</div>}
+
         {/* DASHBOARD */}
         {page === 'dashboard' && (
           <div>
@@ -255,11 +286,12 @@ export default function App() {
                       <th>Stok</th>
                       <th>Min. Stok</th>
                       <th>Status</th>
+                      <th style={{textAlign: 'center'}}>Aksi</th>
                     </tr>
                   </thead>
                   <tbody>
                     {barang.length === 0 ? (
-                      <tr><td colSpan="6" style={{textAlign: 'center', color: 'var(--muted)', padding: '20px'}}>Belum ada barang terdaftar</td></tr>
+                      <tr><td colSpan="7" style={{textAlign: 'center', color: 'var(--muted)', padding: '20px'}}>Belum ada barang terdaftar</td></tr>
                     ) : (
                       barang.map(b => (
                         <tr key={b.id}>
@@ -270,6 +302,17 @@ export default function App() {
                           <td><span className="num">{b.min_stok}</span></td>
                           <td>
                             {b.stok === 0 ? <span className="badge b-out">Habis</span> : b.stok < b.min_stok ? <span className="badge b-low">Menipis</span> : <span className="badge b-ok">Normal</span>}
+                          </td>
+                          {/* TOMBOL AKSI HAPUS BARANG */}
+                          <td style={{textAlign: 'center'}}>
+                            <button 
+                              className="btn btn-outline btn-sm" 
+                              onClick={() => handleHapusBarang(b.id, b.nama)}
+                              title="Hapus Barang"
+                              style={{color: 'var(--red)', borderColor: 'var(--border)', padding: '5px 8px'}}
+                            >
+                              🗑️ Hapus
+                            </button>
                           </td>
                         </tr>
                       ))
