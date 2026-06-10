@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { supabase } from './lib/supabaseClient';
 import './index.css';
 
-
 export default function App() {
   const [page, setPage] = useState('dashboard');
   const [barang, setBarang] = useState([]);
@@ -10,6 +9,9 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [txType, setTxType] = useState('masuk');
   const [txFilter, setTxFilter] = useState('all');
+
+  // State baru untuk kontrol Buka/Tutup Menu Sidebar di HP
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   // Modal states
   const [showTxModal, setShowTxModal] = useState(false);
@@ -90,6 +92,12 @@ export default function App() {
     loadTransaksi();
   }
 
+  // Navigasi yang otomatis menutup sidebar jika di klik di HP
+  const navigateTo = (targetPage) => {
+    setPage(targetPage);
+    setIsMenuOpen(false);
+  };
+
   // Stats
   const statTotal = barang.length;
   const statOk = barang.filter(b => b.stok >= b.min_stok).length;
@@ -104,29 +112,46 @@ export default function App() {
 
   return (
     <div className="app">
-      {/* SIDEBAR */}
-      <aside className="sidebar">
+      {/* HEADER HP / NAVBAR ATAS KHUSUS MOBILE */}
+      <header className="mobile-header">
+        <button className="menu-toggle-btn" onClick={() => setIsMenuOpen(!isMenuOpen)}>
+          {isMenuOpen ? '✕' : '☰'}
+        </button>
+        <div className="mobile-header-title">ESA MEDIKA</div>
+      </header>
+
+      {/* OVERLAY LATAR BELAKANG SAAT MENU HP AKTIF */}
+      {isMenuOpen && <div className="menu-overlay" onClick={() => setIsMenuOpen(false)}></div>}
+
+      {/* SIDEBAR INTERAKTIF */}
+      <aside className={`sidebar ${isMenuOpen ? 'open' : ''}`}>
         <div className="logo">
-          <div className="logo-icon">🏥</div>
+          {/* Logo Vektor Medis Khas Alkes yang Sangat Rapi */}
+          <div className="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ width: '18px', height: '18px' }}>
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M12 8v8M9 12h6"/>
+            </svg>
+          </div>
           <div>
-            <div className="logo-name">MediStok</div>
+            <div className="logo-name">ESA MEDIKA</div>
             <div className="logo-sub">Stok Alat Kesehatan</div>
           </div>
         </div>
         <nav>
-          <div className="nav-item" onClick={() => setPage('dashboard')} style={{background: page === 'dashboard' ? 'var(--accent-light)' : '', color: page === 'dashboard' ? 'var(--accent)' : ''}}>
+          <div className="nav-item" onClick={() => navigateTo('dashboard')} style={{background: page === 'dashboard' ? 'var(--accent-light)' : '', color: page === 'dashboard' ? 'var(--accent)' : ''}}>
             📊 Dashboard
           </div>
-          <div className="nav-item" onClick={() => setPage('stok')} style={{background: page === 'stok' ? 'var(--accent-light)' : '', color: page === 'stok' ? 'var(--accent)' : ''}}>
+          <div className="nav-item" onClick={() => navigateTo('stok')} style={{background: page === 'stok' ? 'var(--accent-light)' : '', color: page === 'stok' ? 'var(--accent)' : ''}}>
             📦 Stok Barang
           </div>
-          <div className="nav-item" onClick={() => setPage('riwayat')} style={{background: page === 'riwayat' ? 'var(--accent-light)' : '', color: page === 'riwayat' ? 'var(--accent)' : ''}}>
+          <div className="nav-item" onClick={() => navigateTo('riwayat')} style={{background: page === 'riwayat' ? 'var(--accent-light)' : '', color: page === 'riwayat' ? 'var(--accent)' : ''}}>
             🔄 Riwayat
           </div>
         </nav>
       </aside>
 
-      {/* MAIN */}
+      {/* MAIN CONTAINER */}
       <main className="main">
         {/* DASHBOARD */}
         {page === 'dashboard' && (
@@ -168,34 +193,36 @@ export default function App() {
                 <div className="card-title">⚠️ Barang Perlu Restock</div>
                 <button className="btn btn-outline btn-sm" onClick={() => setPage('stok')}>Lihat Semua →</button>
               </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Nama Barang</th>
-                    <th>Kategori</th>
-                    <th>Stok</th>
-                    <th>Min. Stok</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {badBarang.length === 0 ? (
-                    <tr><td colSpan="5" style={{textAlign: 'center', color: 'var(--muted)', padding: '20px'}}>✅ Semua stok normal</td></tr>
-                  ) : (
-                    badBarang.map(b => (
-                      <tr key={b.id}>
-                        <td><b>{b.nama}</b></td>
-                        <td><span className="badge b-cat">{b.kategori}</span></td>
-                        <td><span className="num">{b.stok}</span> {b.satuan}</td>
-                        <td><span className="num">{b.min_stok}</span></td>
-                        <td>
-                          {b.stok === 0 ? <span className="badge b-out">Habis</span> : <span className="badge b-low">Menipis</span>}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nama Barang</th>
+                      <th>Kategori</th>
+                      <th>Stok</th>
+                      <th>Min. Stok</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {badBarang.length === 0 ? (
+                      <tr><td colSpan="5" style={{textAlign: 'center', color: 'var(--muted)', padding: '20px'}}>✅ Semua stok normal</td></tr>
+                    ) : (
+                      badBarang.map(b => (
+                        <tr key={b.id}>
+                          <td><b>{b.nama}</b></td>
+                          <td><span className="badge b-cat">{b.kategori}</span></td>
+                          <td><span className="num">{b.stok}</span> {b.satuan}</td>
+                          <td><span className="num">{b.min_stok}</span></td>
+                          <td>
+                            {b.stok === 0 ? <span className="badge b-out">Habis</span> : <span className="badge b-low">Menipis</span>}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -208,7 +235,7 @@ export default function App() {
                 <div className="page-title">Stok Barang</div>
                 <div className="page-sub">Semua barang alat kesehatan</div>
               </div>
-              <div style={{display: 'flex', gap: '9px'}}>
+              <div className="topbar-actions" style={{display: 'flex', gap: '9px'}}>
                 <button className="btn btn-outline" onClick={() => setShowBarangModal(true)}>＋ Barang Baru</button>
                 <button className="btn btn-primary" onClick={() => setShowTxModal(true)}>＋ Catat Transaksi</button>
               </div>
@@ -218,36 +245,38 @@ export default function App() {
               <div className="card-head">
                 <div className="card-title">Daftar Barang</div>
               </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>Nama Barang</th>
-                    <th>Kategori</th>
-                    <th>Satuan</th>
-                    <th>Stok</th>
-                    <th>Min. Stok</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {barang.length === 0 ? (
-                    <tr><td colSpan="6" style={{textAlign: 'center', color: 'var(--muted)', padding: '20px'}}>Belum ada barang terdaftar</td></tr>
-                  ) : (
-                    barang.map(b => (
-                      <tr key={b.id}>
-                        <td><b>{b.nama}</b></td>
-                        <td><span className="badge b-cat">{b.kategori}</span></td>
-                        <td>{b.satuan}</td>
-                        <td><span className="num">{b.stok}</span></td>
-                        <td><span className="num">{b.min_stok}</span></td>
-                        <td>
-                          {b.stok === 0 ? <span className="badge b-out">Habis</span> : b.stok < b.min_stok ? <span className="badge b-low">Menipis</span> : <span className="badge b-ok">Normal</span>}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+              <div className="table-wrapper">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nama Barang</th>
+                      <th>Kategori</th>
+                      <th>Satuan</th>
+                      <th>Stok</th>
+                      <th>Min. Stok</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {barang.length === 0 ? (
+                      <tr><td colSpan="6" style={{textAlign: 'center', color: 'var(--muted)', padding: '20px'}}>Belum ada barang terdaftar</td></tr>
+                    ) : (
+                      barang.map(b => (
+                        <tr key={b.id}>
+                          <td><b>{b.nama}</b></td>
+                          <td><span className="badge b-cat">{b.kategori}</span></td>
+                          <td>{b.satuan}</td>
+                          <td><span className="num">{b.stok}</span></td>
+                          <td><span className="num">{b.min_stok}</span></td>
+                          <td>
+                            {b.stok === 0 ? <span className="badge b-out">Habis</span> : b.stok < b.min_stok ? <span className="badge b-low">Menipis</span> : <span className="badge b-ok">Normal</span>}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}
@@ -279,9 +308,9 @@ export default function App() {
                   filteredTx.map(t => (
                     <div className="tx-row" key={t.id}>
                       <div className={`tx-ic ${t.tipe === 'masuk' ? 'ic-in' : 'ic-out'}`}>{t.tipe === 'masuk' ? '📥' : '📤'}</div>
-                      <div>
-                        <div className="tx-name">{t.nama_barang}</div>
-                        <div className="tx-meta">{t.catatan || '—'} · {new Date(t.created_at).toLocaleDateString()}</div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div className="tx-name" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.nama_barang}</div>
+                        <div className="tx-meta">{t.catatan || '—'} · {new Date(t.created_at).toLocaleDateString('id-ID')}</div>
                       </div>
                       <div className={`tx-qty ${t.tipe === 'masuk' ? 'pos' : 'neg'}`}>
                         {t.tipe === 'masuk' ? '+' : '−'}{t.jumlah}

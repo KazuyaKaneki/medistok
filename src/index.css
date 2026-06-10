@@ -27,14 +27,61 @@ body {
   background: var(--bg);
   color: var(--text);
   font-size: 14px;
+  overflow-x: hidden;
 }
 
 .app {
   display: flex;
   min-height: 100vh;
+  position: relative;
 }
 
-/* SIDEBAR */
+/* KEPALA NAVBAR MOBILE (DEFAULT SEMBUNYI DI DESKTOP) */
+.mobile-header {
+  display: none;
+  width: 100%;
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 80;
+  align-items: center;
+  padding: 0 16px;
+  gap: 12px;
+}
+
+.mobile-header-title {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--accent);
+  letter-spacing: -0.2px;
+}
+
+.menu-toggle-btn {
+  background: var(--accent-light);
+  color: var(--accent);
+  border: none;
+  font-size: 20px;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* LAYER OVERLAY GELAP SAAT MENU HP TERBUKA */
+.menu-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 85;
+}
+
+/* SIDEBAR LAYOUT */
 .sidebar {
   width: 210px;
   background: var(--surface);
@@ -46,6 +93,8 @@ body {
   top: 0;
   height: 100vh;
   padding: 16px 0;
+  z-index: 90;
+  transition: transform 0.25s ease-in-out;
 }
 
 .logo {
@@ -65,7 +114,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
   flex-shrink: 0;
 }
 
@@ -91,15 +139,15 @@ nav {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 9px 10px;
+  padding: 11px 12px;
   border-radius: 8px;
   cursor: pointer;
   color: var(--muted);
   font-size: 13.5px;
-  font-weight: 500;
+  font-weight: 600;
   transition: all 0.15s;
   user-select: none;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .nav-item:hover {
@@ -107,11 +155,12 @@ nav {
   color: var(--text);
 }
 
-/* MAIN */
+/* MAIN PANEL */
 .main {
   flex: 1;
   padding: 26px 28px;
-  overflow: auto;
+  overflow-x: hidden;
+  min-width: 0;
 }
 
 .topbar {
@@ -120,7 +169,6 @@ nav {
   justify-content: space-between;
   margin-bottom: 22px;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 .page-title {
@@ -139,6 +187,7 @@ nav {
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 9px 16px;
   border-radius: 8px;
@@ -148,6 +197,7 @@ nav {
   cursor: pointer;
   border: none;
   transition: all 0.15s;
+  white-space: nowrap;
 }
 
 .btn-primary {
@@ -174,10 +224,10 @@ nav {
   font-size: 12px;
 }
 
-/* STATS */
+/* STATS GRID RESPONSIVE */
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(3, 1fr);
   gap: 14px;
   margin-bottom: 22px;
 }
@@ -209,6 +259,9 @@ nav {
   font-size: 12px;
   color: var(--muted);
   margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .stat.ok .stat-value {
@@ -252,7 +305,6 @@ nav {
   padding: 14px 18px;
   border-bottom: 1px solid var(--border);
   gap: 10px;
-  flex-wrap: wrap;
 }
 
 .card-title {
@@ -260,10 +312,17 @@ nav {
   font-weight: 700;
 }
 
-/* TABLE */
+/* PENYELAMAT TABEL BIAR GA SEMPIT (BISA DI-SWIPE DI HP) */
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
+  min-width: 500px; /* Menjaga data tabel agar tetap lega & rapi */
 }
 
 th {
@@ -273,7 +332,7 @@ th {
   color: var(--muted);
   letter-spacing: 0.5px;
   text-transform: uppercase;
-  padding: 9px 18px;
+  padding: 11px 18px;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
 }
@@ -331,20 +390,21 @@ tr:hover td {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.38);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 100;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
 }
 
 .modal {
   background: var(--surface);
   border-radius: 14px;
-  padding: 26px;
+  padding: 24px;
   width: 400px;
-  max-width: 95vw;
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16);
+  max-width: 100%;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.2);
 }
 
 .modal-title {
@@ -506,4 +566,81 @@ select:focus {
   font-size: 11px;
   color: var(--muted);
   margin-top: 2px;
+}
+
+
+/* 📱 MEDIA QUERIES UNTUK TAMPILAN RESPONSIF HP (MAX SCREEN 768px) */
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column;
+  }
+
+  /* Munculkan header atas di HP */
+  .mobile-header {
+    display: flex;
+  }
+
+  /* Sembunyikan sidebar asli ke luar layar kiri */
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    transform: translateX(-100%);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
+    height: 100vh;
+    border-right: none;
+    padding-top: 70px; /* Memberi ruang agar tidak tertutup tombol close */
+  }
+
+  /* Jika state isMenuOpen bernilai true, geser masuk sidebar-nya */
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  /* Berikan padding-top pada main agar konten tidak tertutup header fixed */
+  .main {
+    padding: 76px 16px 24px 16px;
+  }
+
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .topbar .btn, .topbar-actions {
+    width: 100%;
+  }
+
+  /* Mengubah struktur 3 kolom stat menjadi 1 kolom penuh di layar kecil HP */
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .stat {
+    padding: 14px 16px;
+  }
+
+  .stat-value {
+    font-size: 25px;
+  }
+
+  .card-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .card-head .btn {
+    width: 100%;
+  }
+
+  td, th {
+    padding: 10px 14px;
+    font-size: 13px;
+  }
 }
